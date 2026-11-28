@@ -45,10 +45,10 @@ class AdventApp extends WebApp {
         MessageBox.showModal(
           Translation.dict['nav-kilepes-msg'],
           Translation.dict['nav-kilepes'],
-          'Yes|No')
+          `${Translation.dict['yes']}|${Translation.dict['no']}`)
         .then(resp => {
-          if (resp.response == MessageBox.Buttons.Yes) {
-            this.apiClient.delete('/auth');
+          if (resp.response == '1') {
+            this.apiClient.delete('auth');
             document.location.reload();
           }
         })});
@@ -100,7 +100,7 @@ class AdventApp extends WebApp {
     //   })
     //   .then((resp) => resp.json());
     // console.log(devCards);
-    const cards = await this.apiClient.get('/cards')
+    const cards = await this.apiClient.get('cards')
     this.#cards = cards;
     //console.log(cards);
   }
@@ -113,7 +113,7 @@ class AdventApp extends WebApp {
       card.addEventListener("answer-submitted", (e) => {
         //customevent-listener -> api hívás helye/módja
         console.log(e.detail.id, e.detail.date, e.detail.answer);
-        this.apiClient.post('/cards', { id: e.detail.id, questionDate: e.detail.date, answer: e.detail.answer })
+        this.apiClient.post('cards', { id: e.detail.id, questionDate: e.detail.date, answer: e.detail.answer })
       });
     });
   }
