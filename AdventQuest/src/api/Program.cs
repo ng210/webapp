@@ -1,23 +1,29 @@
-using AdventApi.DTO;
+﻿using AdventApi.DTO;
 using AdventApi.Models;
 using AdventApi.Services;
 using GoogleTokenServices;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Serilog;
+using Serilog.Events;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 var builder = WebApplication.CreateBuilder(args);
 int _gameId = builder.Configuration.GetValue<int>("GameId");
 
-// A k�t autentik�ci�s szolg�ltat�s regisztr�ci�ja.
+// A két autentikációs szolgáltatás regisztrációja.
 GoogleTokenService.AddAuthentication(builder);
 ApiTokenService.AddAuthentication(
     builder
     //,claims => claims.Any(c => c.Type == "Game" && c.Value == _gameId.ToString())
 );
 
-// CORS szab�lyoz�s
+// CORS szabályozás
 builder.Services.AddCors(options =>
     options.AddPolicy("Frontend", policy =>
     {
@@ -31,14 +37,52 @@ builder.Services.AddCors(options =>
 var connectionString = builder.Configuration.GetConnectionString("adventdb")!;
 builder.Services.AddDbContext<Context>(builder => builder.UseMySQL(connectionString));
 
-// Hiteles�t�s
+// Hitelesítés
 builder.Services.AddAuthorization();
 
+#region Naplózás
+var logDirectory = Path.Combine(
+                    builder.Environment.ContentRootPath,
+                    builder.Configuration["SeriLog:Path"] ?? "logs");
+if (!Directory.Exists(logDirectory))
+{
+    Directory.CreateDirectory(logDirectory);
+}
+
+builder.Host.UseSerilog(
+    (context, services, configuration) =>
+    {
+        var levelConfigs = builder.Configuration.GetSection("Logging:LogLevel");
+        foreach (var setting in levelConfigs.GetChildren())
+        {
+            if (setting.Key == "Default")
+            {
+                configuration.MinimumLevel.Is(Enum.Parse<LogEventLevel>(setting.Value!));
+            } else
+            {
+                configuration.MinimumLevel.Override(setting.Key, Enum.Parse<LogEventLevel>(setting.Value!));
+            }
+            configuration
+                .Enrich.FromLogContext()
+                .WriteTo.File(
+                    Path.Combine(logDirectory, "log-.txt"),
+                    rollingInterval: RollingInterval.Day,
+                    retainedFileCountLimit: builder.Configuration.GetValue<int?>("SeriLog:FileCountLimit") ?? 30,
+                    shared: true,
+                    outputTemplate:
+                        "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} " +
+                        "[{Level:u3}] {SourceContext} " +
+                        "{Message:lj}{NewLine}{Exception}");
+        }
+    });
+
+#endregion
 
 var app = builder.Build();
 app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseSerilogRequestLogging();
 
 #region USER
 // GET /user/me
@@ -176,18 +220,26 @@ app.MapGet(
 
             card.Id = q.Id;
             card.State = "open";
-            card.Image = "https://via.placeholder.com/150/8B0000/FFFFFF?text=Dec.+1"; // $"/images/{q.ImagePath}";
+            card.Image = q.ImagePath;
             card.Type = "select";   //q.QuestionType;
             card.Question = q.QuestionText;
             card.Options = string.Join(';', q.Options);
             if (DateTime.Now >= deadlineDate || d.Answer != null)
             {
-                card.Answer = "Baka";   // d.Answer?.AnswerText ?? "";
+                card.Answer = d.Answer?.AnswerText ?? "";
                 card.State = "closed";
             }
             if (DateTime.Now > correctedDate)
             {
-                card.Correct = q.CorrectAnswer;
+                var ix = q.CorrectAnswer[0] switch
+                {
+                    'A' or '1' => 1,
+                    'B' or '2' => 2,
+                    'C' or '3' => 3,
+                    'D' or '4' => 4,
+                    _ => 0
+                };
+                card.Correct = q.Options[ix];
             }
 
             return card;
@@ -195,6 +247,95 @@ app.MapGet(
         return Results.Ok(cards);
     })
     .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "ApiToken" });
+
+// GET /questions
+app.MapPost(
+    "/cards",
+    async (HttpContext httpContext, Context dbContext, UpdateQuestion update) =>
+    {
+        var authId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(authId))
+        {
+            return Results.BadRequest();
+        }
+        var registration = await RegistrationService.GetRegistration(authId, _gameId, dbContext);
+        if (registration == null)
+        {
+            return Results.NotFound("Regisztráció nem található");
+        }
+
+        var game = dbContext.Games.FirstOrDefault(g => g.Id == _gameId);
+        if (game == null)
+        {
+            return Results.NotFound("Játék nem található");
+        }
+
+        if (update == null || string.IsNullOrWhiteSpace(update.Answer))
+        {
+            return Results.BadRequest("Hiányzó adatok!");
+        }
+
+        var question = dbContext.Questions
+                .FirstOrDefault(q => q.GameId == _gameId &&
+                        q.Id == update.Id &&
+                        q.QuestionDate == DateTime.Parse(update.QuestionDate));
+        if (question == null || !question.Options.Contains(update.Answer))
+        {
+            return Results.BadRequest("Kérdés nem található");
+        }
+
+        var date = question.QuestionDate;
+        var lockedDate = date.AddHours(game.PublishQuestion);
+        var deadlineDate = lockedDate.AddHours(game.DeadlineDelay);
+
+        if (DateTime.Now < lockedDate)
+        {
+            return Results.BadRequest("Túl korai válasz");
+        }
+
+        if (DateTime.Now > deadlineDate)
+        {
+            return Results.BadRequest("Határidő már lejárt");
+        }
+
+        var answer = dbContext.Answers.FirstOrDefault(
+                            a => a.QuestionId == question.Id &&
+                            a.RegistrationId == registration.Id);
+
+        var status = HttpStatusCode.OK;
+        if (answer == null)
+        {
+            answer = new Answer
+            {
+                RegistrationId = registration.Id,
+                QuestionId = question.Id,
+                AnswerText = update.Answer,
+                SubmittedAt = DateTime.Now
+            };
+            status = HttpStatusCode.Created;
+            dbContext.Answers.Add(answer);
+        } else
+        {
+            answer.AnswerText = update.Answer;
+            answer.SubmittedAt = DateTime.Now;
+        }
+
+        await dbContext.SaveChangesAsync();
+        return Results.StatusCode((int)status);
+    })
+    .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "ApiToken" });
+
 #endregion
 
-app.Run();
+try
+{
+    app.Run();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "Az alkalmazás váratlan hibával leállt.");
+}
+finally
+{
+    Log.CloseAndFlush();
+}

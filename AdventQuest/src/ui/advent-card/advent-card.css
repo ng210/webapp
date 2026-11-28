@@ -8,9 +8,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 50cqmin;
+  width: 40cqmin;
   min-width: 200px;
-  height: 60cqmin;
+  height: 50cqmin;
   min-height: 220px;
   padding: 3cqmin !important;
   border: solid #022d00 1cqmin;
@@ -19,7 +19,7 @@
   cursor: pointer;
   user-select: none;
   transform: perspective(1000px) rotateY(0deg);
-  transition: transform 1s ease-in-out;
+  transition: transform 1.0s ease-in-out;
 
   &::before {
     content: "";
@@ -41,7 +41,7 @@
     border-radius: 0.9cqmin;
     background-image:
       linear-gradient(rgba(2, 35, 0, 0.55), rgba(2, 35, 0, 0.55)),
-      url(../assets/backside-green1.png);
+      url(../assets/advent-app_bg4.jpg);
     background-size: 100% 100%;
     background-repeat: no-repeat;
     opacity: 0;
@@ -65,6 +65,7 @@
   & > [data-field="date"] {
     opacity: 1;
     transition: opacity 0s 0.5s;
+    text-shadow: 0px 0px 8px #fffc, 4px 6px 12px #000c;
   }
 }
 
@@ -74,14 +75,16 @@
 
 :host([data-state="open"])::before {
   background-image:
-    linear-gradient(rgba(0, 200, 0, 0.3), rgba(0, 200, 0, 0.3)),
-    url(../assets/advent-app_bg4.jpg);
+    radial-gradient(at center, #0001, #0004),
+    /* url(../assets/advent-app_bg4.jpg); */
+    url(../assets/backside-green1.png);
 }
 
 :host([data-state="closed"])::before {
   background-image:
-    linear-gradient(rgba(200, 200, 200, 0.5), rgba(200, 200, 200, 0.5)),
-    url(../assets/advent-app_bg4.jpg);
+    radial-gradient(at center, #f881, #f884),
+    /* url(../assets/advent-app_bg4.jpg); */
+    url(../assets/backside-green1.png);
 }
 
 :host([data-state="locked"]) {
@@ -90,8 +93,9 @@
 
 :host([data-state="locked"])::before {
   background-image:
-    linear-gradient(rgba(200, 0, 0, 0.3), rgba(200, 0, 0, 0.3)),
-    url(../assets/advent-app_bg4.jpg);
+    radial-gradient(at center, #0001, #0004),
+    /* url(../assets/advent-app_bg4.jpg); */
+    url(../assets/backside-red1.png);
 }
 
 :host(.flipped) {

@@ -3,6 +3,8 @@ import appSettings from "./appsettings.json" with { type: "json" };
 import MessageBox from "../../../JsLib/components/message-box/message-box.js";
 import AdventCard from "./advent-card/advent-card.js";
 
+import Translation from "./translation.js"
+
 class AdventApp extends WebApp {
   #cards;
   #loginContainer;
@@ -28,22 +30,42 @@ class AdventApp extends WebApp {
     this.#contentContainer = this.shadowRoot.querySelector(".content-view");
     this.#loginContainer = this.shadowRoot.querySelector(".login-container");
     this.addView('login', '.login-view')
+    this.addView('appmenu', 'app-menu')
+    this.showView('appmenu', false)
 
-    document.dispatchEvent(
-      new CustomEvent("language-change", {
-        detail: { lang: appSettings.lang }
-      }),
-    );
+    Translation.updateLanguage(appSettings.lang)
+    // document.dispatchEvent(
+    //   new CustomEvent("language-change", {
+    //     detail: { lang: appSettings.lang }
+    //   }),
+    // );
+
+    this.shadowRoot.querySelector('.menu-item[data-lang="nav-kilepes"]')
+      .addEventListener('click', () => {
+        MessageBox.showModal(
+          Translation.dict['nav-kilepes-msg'],
+          Translation.dict['nav-kilepes'],
+          'Yes|No')
+        .then(resp => {
+          if (resp.response == MessageBox.Buttons.Yes) {
+            this.apiClient.delete('/auth');
+            document.location.reload();
+          }
+        })});
 
     MessageBox.setCssProperties({
-        'font-size': '1.4rem',
+        'font-size': '1.8rem',
         'bg-colorLight': '#fecc',
         'bg-colorDark': '#8768',
         'transparency': 0.2
     })
+
     MessageBox.setOverlayColor('#210c')
     this.loadCards()
-      .then(() => this.createCards())
+      .then(() => {
+        this.showView('appmenu')
+        this.createCards()
+      })
       .catch(err => MessageBox.showModal(err.message, 'Hiba'));
   }
 
@@ -80,7 +102,7 @@ class AdventApp extends WebApp {
     // console.log(devCards);
     const cards = await this.apiClient.get('/cards')
     this.#cards = cards;
-    console.log(cards);
+    //console.log(cards);
   }
 
   createCards() {
@@ -91,7 +113,7 @@ class AdventApp extends WebApp {
       card.addEventListener("answer-submitted", (e) => {
         //customevent-listener -> api hívás helye/módja
         console.log(e.detail.id, e.detail.date, e.detail.answer);
-        this.apiClient.post('/cards', { id, date, answer })
+        this.apiClient.post('/cards', { id: e.detail.id, questionDate: e.detail.date, answer: e.detail.answer })
       });
     });
   }

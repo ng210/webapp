@@ -4,6 +4,13 @@ export default class MessageBox extends WebComponent {
 
     static observedAttributes = []
 
+    // static Buttons = {
+    //     Ok: 0,
+    //     Yes: 1,
+    //     No: 2,
+    //     Cancel: 3
+    // }
+
     static #counter = 1
 
     static #overlay = (() => {
@@ -52,12 +59,7 @@ export default class MessageBox extends WebComponent {
 
         this.#header = this.shadowRoot.querySelector('h1')
         this.#body = this.shadowRoot.querySelector('div')
-        this.#buttons = [...this.shadowRoot.querySelectorAll('button')]
-        for (let btn of this.#buttons) {
-            btn.innerText = btn.className
-            btn.addEventListener('click', event => this.#onClick(event))
-        }
-
+        this.#buttons = this.shadowRoot.querySelector('.buttons')
         window.addEventListener('resize', () => this.onResize())
     }
 
@@ -78,10 +80,19 @@ export default class MessageBox extends WebComponent {
             const text = this.getAttribute('text') ?? 'Text'
             const types = (this.getAttribute('type') ?? 'Ok').split('|')
 
-            // Az értékét a DOM elembe kell írni.
-            for (let btn of this.#buttons) {
-                btn.style.display = types.includes(btn.className) ? 'block' : 'none'
+            this.#buttons.innerHTML = ''
+            let ix = 1
+            for (let type of types) {
+                let btn = document.createElement('button')
+                btn.innerText = type
+                btn.setAttribute('ix', ix++)
+                btn.addEventListener('click', event => this.#onClick(event))
+                this.#buttons.appendChild(btn)
             }
+            // // Az értékét a DOM elembe kell írni.
+            // for (let btn of this.#buttons) {
+            //     btn.style.display = types.includes(btn.className) ? 'block' : 'none'
+            // }
             this.#header.textContent = title
             this.#body.textContent = text
             
@@ -90,14 +101,14 @@ export default class MessageBox extends WebComponent {
     }
 
     #onClick(event) {
-        const cls = event.target.className
-        const ix = this.#buttons.findIndex(btn => btn.className === cls)
+        const btn = event.target
+        const ix = btn.getAttribute('ix')
         const response = {
             id: this.id,
             title: this.getAttribute('title'),
             message: this.getAttribute('text'),
             response: ix,
-            responseText: event.target.className
+            responseText: btn.innerText
         }
         if (MessageBox.#instance == this) {
             MessageBox.#resolve(response)

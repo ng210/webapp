@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Chewy&family=Fontdiner+Swanky&family=Sansation:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap');
+
 * {
   box-sizing: border-box;
   padding: 0;
@@ -34,28 +35,30 @@ body {
 header{
     background-color: #270000;
     color: #fff;
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 3fr 1fr;
     justify-content: center;
     align-items: center;
-    flex-direction: column;
-    padding-top: 1cqmin;
+    /* padding-top: 1cqmin; */
     border-bottom: solid #fff 0.4cqmin;
 }
 
 header h1{
-    font-size: calc(1rem + 2dvw);
+    font-size: calc(1rem + 3dvw);
+    text-align: center;
 }
 
 /*app-menu*/
 
 app-menu{
-    margin-top: 2cqmin;
+    /* margin-top: 2cqmin; */
     width: 100%;
     display: flex;
     justify-content: space-evenly;
     align-items: center;
     font-size: calc(1rem + 1dvw);
     overflow-x: auto;
+    padding: 1.5rem;
 }
 
 .menu-item{
@@ -69,8 +72,10 @@ app-menu{
     user-select: none;
     &:is(:hover,:active,:focus){
         background-color: #7b0000;
-        box-shadow: inset 0.2cqmin 0.2cqmin 1cqmin #fff, inset -0.2cqmin -0.2cqmin 1cqmin #fff;
+        box-shadow: inset 0.2cqmin 0.2cqmin 2cqmin #fff, inset -0.2cqmin -0.2cqmin 2cqmin #fff;
     }
+    border: 4px solid #fff4;
+    border-radius: 0.4rem;
 }
 
 /*app-menu end*/

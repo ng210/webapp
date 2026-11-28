@@ -1,5 +1,7 @@
 {
   "hu": {
+    "yes": "Igen",
+    "no": "Nem",
     "app-title": "Adventi Quiz",
     "nav-kezdolap": "Kezdőlap",
     "nav-eredmenyek": "Eredmények",
@@ -9,9 +11,14 @@
     "footer-copyright": "2026. HBSZ",
     "card-button": "Válasz küldése",
     "card-answer": "Válaszod",
-    "card-correct": "Helyes"
+    "card-correct": "Helyes",
+    "nav-kilepes-msg": "Tényleg kilépsz?",
+    "nav-confirm-msg": "Biztosan ezt választod?",
+    "nav-answer-msg": "Kérlek jelölj meg egy választ!"
   },
   "en": {
+    "yes": "Yes",
+    "no": "No",
     "app-title": "Advent Quiz",
     "nav-kezdolap": "Home",
     "nav-eredmenyek": "Results",
@@ -21,9 +28,14 @@
     "footer-copyright": "2026. HBSZ",
     "card-button": "Submit Answer",
     "card-answer": "Your answer",
-    "card-correct": "Correct"
+    "card-correct": "Correct",
+    "nav-kilepes-msg": "Do you really quit?",
+    "nav-confirm-msg": "Are you sure about that?",
+    "nav-answer-msg": "Please mark an answer!"
   },
   "de": {
+    "yes": "Ja",
+    "no": "Nein",
     "app-title": "Adventsquiz",
     "nav-kezdolap": "Startseite",
     "nav-eredmenyek": "Ergebnisse",
@@ -33,6 +45,9 @@
     "footer-copyright": "2026. HBSZ",
     "card-button": "Antwort senden",
     "card-answer": "Deine Antwort",
-    "card-correct": "Korrekt"
+    "card-correct": "Korrekt",
+    "nav-kilepes-msg": "Willst du wirklich weg?",
+    "nav-confirm-msg": "Bist du dir sicher?",
+    "nav-answer-msg": "Bitte wähle eine Antwort!"
   }
 }

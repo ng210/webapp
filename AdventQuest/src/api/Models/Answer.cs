@@ -19,9 +19,9 @@ namespace AdventApi.Models
 
 
         [ForeignKey(nameof(QuestionId))]
-        public required Question Question { get; set; }
+        public Question Question { get; set; } = null!;
 
         [ForeignKey(nameof(RegistrationId))]
-        public required Registration Player { get; set; }
+        public Registration Player { get; set; } = null!;
     }
 }
