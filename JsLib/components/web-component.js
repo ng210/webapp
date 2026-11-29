@@ -1,4 +1,6 @@
 export default class WebComponent extends HTMLElement {
+    static #resourceCache = new Map()
+
     static observedAttributes = []
 
     #options = null
@@ -75,7 +77,10 @@ export default class WebComponent extends HTMLElement {
         const shadow = this.attachShadow({ mode: 'open' })
 
         if (this.#css) {
-            shadow.adoptedStyleSheets = [this.#css]
+            const link = document.createElement('link')
+            link.rel = 'stylesheet'
+            link.href = this.#css
+            this.shadowRoot.appendChild(link)
         }
 
         if (this.#templateNode) {
@@ -118,53 +123,74 @@ export default class WebComponent extends HTMLElement {
     }
 
     async loadResource(url, type) {
-        const response = await fetch(url);
-
-        if (!response.ok)
-            throw new Error(`Resource loading failed: ${url} (${response.status})`);
-
-        switch (type) {
-            case 'text':
-                return response.text();
-
-            case 'json':
-                return response.json();
-
-            case 'html': {
-                const template = document.createElement('template');
-                template.innerHTML = await response.text();
-                return template;
-            }
-
-            case 'css': {
-                const stylesheet = new CSSStyleSheet();
-                await stylesheet.replace(await response.text());
-                return stylesheet;
-            }
-
-            case 'image': {
-                const image = new Image();
-                const objectUrl = URL.createObjectURL(await response.blob());
-
-                image.src = objectUrl;
-
-                try {
-                    await image.decode();
-                } finally {
-                    URL.revokeObjectURL(objectUrl);
-                }
-
-                return image;
-            }
-
-            case 'blob':
-                return response.blob();
-
-            case 'arrayBuffer':
-                return response.arrayBuffer();
-
-            default:
-                throw new Error(`Unsupported resource type: ${type}`);
+        if (type == 'css') {
+            const link = document.createElement('link')
+            link.rel = 'preload'
+            link.as = 'style'
+            link.href = url
+            return new Promise((resolve, reject) => {
+                link.onload = () => resolve(url)
+                link.onerror = () => reject(
+                    new Error(`CSS loading failed: ${url}`)
+                )
+                document.head.appendChild(link)
+            })
         }
+
+        const key = `${type}:${new URL(url, document.baseURI).href}`;
+        if (!WebComponent.#resourceCache.has(key)) {
+            const promise = (async () => {
+                const response = await fetch(url);
+
+                if (!response.ok)
+                    throw new Error(`Resource loading failed: ${url} (${response.status})`);
+
+                switch (type) {
+                    case 'text':
+                        return response.text();
+
+                    case 'json':
+                        return response.json();
+
+                    case 'html': {
+                        const template = document.createElement('template');
+                        template.innerHTML = await response.text();
+                        return template;
+                    }
+                    case 'image': {
+                        const image = new Image();
+                        const objectUrl = URL.createObjectURL(await response.blob());
+
+                        image.src = objectUrl;
+
+                        try {
+                            await image.decode();
+                        } finally {
+                            URL.revokeObjectURL(objectUrl);
+                        }
+
+                        return image;
+                    }
+
+                    case 'blob':
+                        return response.blob();
+
+                    case 'arrayBuffer':
+                        return response.arrayBuffer();
+
+                    default:
+                        throw new Error(`Unsupported resource type: ${type}`);
+                }
+            })();
+
+            WebComponent.#resourceCache.set(key, promise);
+
+            // Sikertelen betöltés esetén töröljük a cache-ből.
+            promise.catch(() => {
+                WebComponent.#resourceCache.delete(key);
+            });
+        }
+
+        return WebComponent.#resourceCache.get(key);
     }
 }

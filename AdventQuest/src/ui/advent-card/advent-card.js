@@ -1,37 +1,22 @@
-import _css from "./advent-card.css" with { type: "css" };
 import MessageBox from "../../../../JsLib/components/message-box/message-box.js";
 import Translation from '../translation.js'
+import WebComponent from '../../../../JsLib/components/web-component.js';
 
-let _html = "";
-try {
-	const resp = await fetch(import.meta.resolve("./advent-card.html"));
-	if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-	_html = await resp.text();
-} catch (err) {
-	console.error("Nem sikerült betölteni az advent-card.html sablont:", err);
-}
-
-class AdventCard extends HTMLElement {
+class AdventCard extends WebComponent {
 	#initialized = false;
 	#cardData;
 
 	constructor(cardData) {
-		super();
+		super({
+			'css': new URL('./advent-card.css', import.meta.url).href,
+			'template': new URL('./advent-card.html', import.meta.url).href
+		});
 		this.#cardData = cardData;
 	}
-
-	connectedCallback() {
-		if (!this.#initialized) {
-			this.#initializeCard();
-			this.#initialized = true;
-		}
-	}
-
+	
 	// #region Inicializálás és DOM felépítés
-	#initializeCard() {
-		this.attachShadow({ mode: "open" });
-		this.shadowRoot.adoptedStyleSheets = [_css];
-		this.shadowRoot.innerHTML = _html;
+	initializeDom() {
+		super.initializeDom()
 
 		if (!this.#cardData || typeof this.#cardData !== "object") {
 			console.warn("AdventCard: érvénytelen vagy hiányzó cardData.", this.#cardData);
