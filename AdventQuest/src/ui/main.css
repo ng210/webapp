@@ -36,7 +36,7 @@ header{
     background-color: #270000;
     color: #fff;
     display: grid;
-    grid-template-columns: 1fr 3fr 1fr;
+    grid-template-columns: 1fr 2fr 1fr;
     justify-content: center;
     align-items: center;
     /* padding-top: 1cqmin; */
@@ -62,18 +62,20 @@ app-menu{
 }
 
 .menu-item{
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 2cqmin;
+  box-sizing: border-box;
+    width: fit-content;
+    text-align: center;
+    padding: 1cqmin;
     background-color: #600000;
-    flex-grow: 1;
     cursor: pointer;
     user-select: none;
     &:is(:hover,:active,:focus){
         background-color: #7b0000;
         box-shadow: inset 0.2cqmin 0.2cqmin 2cqmin #fff, inset -0.2cqmin -0.2cqmin 2cqmin #fff;
     }
+    /* 
+    flex-grow: 1;
+ */
     border: 4px solid #fff4;
     border-radius: 0.4rem;
 }
@@ -139,4 +141,18 @@ footer {
   background-color: #ffffff;
   padding-block: 1cqmin;
   color: #600000;
+}
+
+@media (max-width: 600px) {
+ 
+  app-menu{
+      font-size: calc(0.5rem + 1dvw);
+      padding: 0.5rem;
+  }
+
+  .menu-item{
+      padding: 1cqmin;
+      border: 2px solid #fff4;
+      border-radius: 0.4rem;
+  }
 }

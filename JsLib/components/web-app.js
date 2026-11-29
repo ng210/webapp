@@ -91,6 +91,9 @@ export default class WebApp extends WebComponent {
         super(settings)
         this.#settings = settings
         this.#apiClient = new ApiClient(settings)
+        if (this.#settings.trackErrors) {
+            WebApp.addErrorTracking(this.#settings.trackErrors)
+        }
     }
 
     //#region WebComponent overrides
@@ -129,4 +132,89 @@ export default class WebApp extends WebComponent {
         }
     }
     //#endregion
+
+    static addErrorTracking(setting = 'alert') {
+        const reportError = (sl => {
+            if (sl.toLowerCase() === 'alert') {
+                return (type, message, details = {}) => {
+                    alert(`(${location.href})[${type}]\n${message}\n${JSON.stringify(details, null, 2)}`)
+                }
+            } else if (sl.toLowerCase() === "console") {
+                return (type, message, details = {}) => {
+                    console.info(`(${location.href})[${type}]\n${message}\n${JSON.stringify(details, null, 2)}`)
+                }
+            } else {
+                return (type, message, details = {}) => {
+                    fetch(setting, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ type, message, details }),
+                        keepalive: true
+                    })
+                    .catch(err => alert("Error tracking failed:\n" + JSON.stringify(err)))
+                }
+            }
+        })(setting)
+
+        // JavaScript futási hibák
+        window.addEventListener(
+            'component-error',
+            event => reportError(
+                        'error',
+                        event.detail.message || "Unknown error",
+                        {
+                            url: event.detail.filename || event.target?.src || event.target?.href,
+                            line: event.detail.lineno,
+                            column: event.detail.colno,
+                            stack: event.detail?.stack
+                        }),
+            true
+        )
+
+        window.addEventListener(
+            'error',
+            event => reportError(
+                        'error',
+                        event.message || "Unknown error",
+                        {
+                            url: event.filename || event.target?.src || event.target?.href,
+                            line: event.lineno,
+                            column: event.colno,
+                            stack: event.error?.stack
+                        }),
+            true
+        )
+
+        // Nem kezelt Promise hibák
+        window.addEventListener(
+            'unhandledrejection',
+            event => reportError(
+                        'unhandledrejection',
+                        event.reason?.message || String(event.reason),
+                        {
+                            stack: event.reason?.stack
+                        })
+        )
+
+        // DOM betöltése
+        document.addEventListener(
+            'DOMContentLoaded',
+            () => {
+            reportError("Lifecycle", "DOMContentLoaded")
+        })
+
+        // Teljes oldal betöltése
+        window.addEventListener("load", () => {
+            reportError("Lifecycle", "Window load")
+        })
+
+        // Oldal elhagyása
+        window.addEventListener("beforeunload", () => {
+            reportError("Lifecycle", "Before unload")
+        })
+        window.addEventListener("unload", () => {
+            reportError("Lifecycle", "Unload")
+        })
+    }
+
 }

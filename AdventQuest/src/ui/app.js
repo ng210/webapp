@@ -5,6 +5,8 @@ import AdventCard from "./advent-card/advent-card.js";
 
 import Translation from "./translation.js"
 
+WebApp.addErrorTracking('https://localhost:44347/errortrk')
+
 class AdventApp extends WebApp {
   #cards;
   #loginContainer;
