@@ -1,9 +1,9 @@
 import WebApp from "../../../JsLib/components/web-app.js";
-import appSettings from "./appsettings.json" with { type: "json" };
 import MessageBox from "../../../JsLib/components/message-box/message-box.js";
 import AdventCard from "./advent-card/advent-card.js";
-
 import Translation from "./translation.js"
+
+const appSettings = await fetch('./appsettings.json').then(resp => resp.json())
 
 WebApp.addErrorTracking('https://localhost:44347/errortrk')
 
@@ -16,16 +16,6 @@ class AdventApp extends WebApp {
     super(appSettings);
   }
 
-  // async connectedCallback() {
-  //   await super.connectedCallback();
-
-  //   try {
-  //   } catch (error) {
-  //     this.views.login.style.display = "none";
-  //     this.views.content.style.display = "none";
-  //     await MessageBox.showModal(error.message, "Hiba", "Ok");
-  //   }
-  // }
 
   initializeDom() {
     super.initializeDom();
@@ -36,12 +26,7 @@ class AdventApp extends WebApp {
     this.showView('appmenu', false)
 
     Translation.updateLanguage(appSettings.lang)
-    // document.dispatchEvent(
-    //   new CustomEvent("language-change", {
-    //     detail: { lang: appSettings.lang }
-    //   }),
-    // );
-
+    
     this.shadowRoot.querySelector('.menu-item[data-lang="nav-kilepes"]')
       .addEventListener('click', () => {
         MessageBox.showModal(
