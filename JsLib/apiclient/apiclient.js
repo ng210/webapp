@@ -1,6 +1,6 @@
 import IAuthenticator from './iauthenticator.js'
 import ApiError from './apierror.js'
-import _registry from './registry.json' with { type: 'json' }
+const _registry = await fetch(import.meta.resolve('./registry.json')).then(resp => resp.json())
 
 export default class ApiClient {
     #config = null
