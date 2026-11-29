@@ -11,6 +11,7 @@ using Serilog.Events;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
+using System.Text.Json;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -325,6 +326,38 @@ app.MapPost(
     })
     .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "ApiToken" });
 
+#endregion
+
+#region ErrorTracking
+app.MapPost(
+    "errortrk",
+    (ErrorTrackingRequest request, ILogger<Program> logger) =>
+    {
+        var formattedDetails = JsonSerializer.Serialize(
+            request.Details,
+            new JsonSerializerOptions { WriteIndented = true }
+        );
+
+        if (request.Type == "Lifecycle")
+        {
+            logger.LogInformation(
+                "Client lifecycle: {Message}. Details: {Details}",
+                request.Message,
+                formattedDetails
+            );
+        }
+        else
+        {
+            logger.LogError(
+                "Client error: {Type} - {Message}. Details: {Details}",
+                request.Type,
+                request.Message,
+                formattedDetails
+            );
+        }
+
+        return Results.Ok();
+    });
 #endregion
 
 try
