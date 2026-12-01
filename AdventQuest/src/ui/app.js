@@ -3,7 +3,7 @@ import MessageBox from "../../../JsLib/components/message-box/message-box.js";
 import AdventCard from "./advent-card/advent-card.js";
 import Translation from "./translation.js"
 
-const appSettings = await fetch('./appsettings.json').then(resp => resp.json())
+const appSettings = await fetch('./appsettings.json?v=1').then(resp => resp.json())
 
 // WebApp.addErrorTracking('https://localhost:44347/errortrk')
 

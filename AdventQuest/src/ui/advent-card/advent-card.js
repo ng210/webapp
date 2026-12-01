@@ -8,8 +8,8 @@ class AdventCard extends WebComponent {
 
 	constructor(cardData) {
 		super({
-			'css': new URL('./advent-card.css', import.meta.url).href,
-			'template': new URL('./advent-card.html', import.meta.url).href
+			'css': new URL('./advent-card.css?v=1', import.meta.url).href,
+			'template': new URL('./advent-card.html?v=1', import.meta.url).href
 		});
 		this.#cardData = cardData;
 	}
