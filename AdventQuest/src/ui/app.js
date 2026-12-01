@@ -5,7 +5,7 @@ import Translation from "./translation.js"
 
 const appSettings = await fetch('./appsettings.json').then(resp => resp.json())
 
-WebApp.addErrorTracking('https://localhost:44347/errortrk')
+// WebApp.addErrorTracking('https://localhost:44347/errortrk')
 
 class AdventApp extends WebApp {
   #cards;
@@ -23,7 +23,9 @@ class AdventApp extends WebApp {
     this.#loginContainer = this.shadowRoot.querySelector(".login-container");
     this.addView('login', '.login-view')
     this.addView('appmenu', 'app-menu')
+    this.addView('content', '.content-view')
     this.showView('appmenu', false)
+    this.showView('content', false)
 
     Translation.updateLanguage(appSettings.lang)
     
@@ -51,6 +53,7 @@ class AdventApp extends WebApp {
     this.loadCards()
       .then(() => {
         this.showView('appmenu')
+        this.showView('content')
         this.createCards()
       })
       .catch(err => MessageBox.showModal(err.message, 'Hiba'));
@@ -59,6 +62,8 @@ class AdventApp extends WebApp {
   //#region Authentication
     authRequiredHandler(event) {
         this.showView('login')
+        this.showView('appmenu', false)
+        this.showView('content', false)
         event.detail.resolve({
             // autentikáció típusa
             type: appSettings.authType,

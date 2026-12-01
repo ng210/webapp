@@ -1,5 +1,7 @@
 .vs
+.config
 bin
 obj
-- Copy
 logs
+*.csproj.user
+PublishProfiles

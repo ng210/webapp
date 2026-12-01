@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Serilog.Events;
 using System.Net;
+using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Json;
@@ -176,7 +177,7 @@ app.MapGet(
         var authId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrWhiteSpace(authId))
         {
-            return Results.BadRequest();
+           return Results.BadRequest();
         }
         var registration = await RegistrationService.GetRegistration(authId, _gameId, dbContext);
         if (registration == null)
@@ -234,11 +235,11 @@ app.MapGet(
             {
                 var ix = q.CorrectAnswer[0] switch
                 {
-                    'A' or '1' => 1,
-                    'B' or '2' => 2,
-                    'C' or '3' => 3,
-                    'D' or '4' => 4,
-                    _ => 0
+                    'A' or '1' => 0,
+                    'B' or '2' => 1,
+                    'C' or '3' => 2,
+                    'D' or '4' => 3,
+                    _ => -1
                 };
                 card.Correct = q.Options[ix];
             }
@@ -326,6 +327,14 @@ app.MapPost(
     })
     .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "ApiToken" });
 
+#endregion
+
+#region Results
+app.MapGet("/results",
+    async(HttpContext httpContext, Context dbContext) =>
+    {
+        var results = await dbContext.Results.Where(r => r.GameId == _gameId).ToListAsync();
+    });
 #endregion
 
 #region ErrorTracking
