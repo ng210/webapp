@@ -21,7 +21,8 @@ public sealed class ApiTokenService : ITokenService
         ["family_name"] = ClaimTypes.Surname,
         ["picture"] = "picture",
         ["hd"] = "hd",
-        ["email_verified"] = "email_verified"
+        ["email_verified"] = "email_verified",
+        ["role"] = ClaimTypes.Role
     };
 
     private static readonly HashSet<string> ReservedClaimTypes =
@@ -67,7 +68,7 @@ public sealed class ApiTokenService : ITokenService
                 {
                     throw new ArgumentException($"Claim type '{claim.Type}' is reserved!", nameof(additionalClaims));
                 }
-                claims.AddRange(additionalClaims);
+                claims.Add(claim);
             }
         }
 
@@ -119,7 +120,9 @@ public sealed class ApiTokenService : ITokenService
             ValidAlgorithms = [ SecurityAlgorithms.HmacSha256 ],
 
             RequireExpirationTime = true,
-            RequireSignedTokens = true
+            RequireSignedTokens = true,
+
+            RoleClaimType = ClaimTypes.Role
         };
         var principal = new JwtSecurityTokenHandler().ValidateToken(
                                 token,
@@ -158,6 +161,6 @@ public sealed class ApiTokenService : ITokenService
             .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions,
                 ApiTokenAuthenticationHandler>(
                 "ApiToken",
-                options => { });
+                options => {});
     }
 }

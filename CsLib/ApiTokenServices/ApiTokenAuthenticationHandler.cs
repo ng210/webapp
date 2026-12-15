@@ -25,7 +25,7 @@ public sealed class ApiTokenAuthenticationHandler
 
         if (!AuthenticationHeaderValue.TryParse(
                 authorization, out var header) ||
-            !header.Scheme.Equals("Bearer", StringComparison.OrdinalIgnoreCase))
+                !header.Scheme.Equals("Bearer", StringComparison.OrdinalIgnoreCase))
         {
             return AuthenticateResult.NoResult();
         }
@@ -37,11 +37,8 @@ public sealed class ApiTokenAuthenticationHandler
 
         try
         {
-            var principal = await _tokenService.AuthenticateAsync(
-                header.Parameter);
-
+            var principal = await _tokenService.AuthenticateAsync(header.Parameter);
             var ticket = new AuthenticationTicket(principal, Scheme.Name);
-
             return AuthenticateResult.Success(ticket);
         }
         catch (Exception exception)
