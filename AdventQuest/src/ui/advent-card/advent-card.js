@@ -1,3 +1,4 @@
+import { BUILD_ID } from '../def.js'
 import MessageBox from "../../../../JsLib/components/message-box/message-box.js";
 import Translation from '../translation.js'
 import WebComponent from '../../../../JsLib/components/web-component.js';
@@ -8,8 +9,8 @@ class AdventCard extends WebComponent {
 
 	constructor(cardData) {
 		super({
-			'css': new URL('./advent-card.css?v=1', import.meta.url).href,
-			'template': new URL('./advent-card.html?v=1', import.meta.url).href
+			'css': new URL(`./advent-card.css?v=${BUILD_ID}`, import.meta.url).href,
+			'template': new URL(`./advent-card.html?v=${BUILD_ID}`, import.meta.url).href
 		});
 		this.#cardData = cardData;
 	}
@@ -54,33 +55,44 @@ class AdventCard extends WebComponent {
 			const elem = this.shadowRoot.querySelector(`[data-field="${key}"]`);
 			if (!elem) continue;
 
-			if (key === "options") {
-				if (this.dataset.state === "closed") continue;
+			switch (key) {
+				case 'options':
+					if (this.dataset.state === "closed") continue;
 
-				const opts = String(value)
-					.split(";")
-					.map((opt) => opt.trim())
-				//.filter(Boolean);
+					const opts = String(value)
+						.split(";")
+						.map((opt) => opt.trim())
+					//.filter(Boolean);
 
-				if (!opts.length) continue;
+					if (!opts.length) continue;
 
-				elem.innerHTML = opts
-					.map((opt) => `<option value="${opt}">${opt}</option>`)
-					.join("");
+					elem.innerHTML = opts
+						.map((opt) => `<option value="${opt}">${opt}</option>`)
+						.join("");
 
-				if (this.#cardData.answer) {
-					elem.disabled = true;
-					elem.value = this.#cardData.answer;
-				}
-			} else if (key === "image") {
-				elem.onerror = () => {
-					console.warn(`Hibás képútvonal: ${elem.src}`);
-					elem.closest(".image-wrapper")?.setAttribute("hidden", "");
-					elem.hidden = true;
-				};
-				elem.src = String(value).startsWith("http") ? value : `./assets/${value}`;
-			} else {
-				elem.textContent += value;
+					if (this.#cardData.answer) {
+						elem.disabled = true;
+						elem.value = this.#cardData.answer;
+					}
+					break
+				case 'image':
+					elem.onerror = () => {
+						console.warn(`Hibás képútvonal: ${elem.src}`);
+						elem.closest(".image-wrapper")?.setAttribute("hidden", "");
+						elem.hidden = true;
+					};
+					elem.src = String(value).startsWith("http") ? value : `./assets/${value}`;
+					break
+				case 'answer':
+					elem.parentElement.hidden = false
+					elem.textContent = value;
+					break
+				case 'correct':
+					elem.parentElement.hidden = false
+					elem.textContent = value;
+					break
+				default:
+					elem.textContent += value;
 			}
 
 			elem.hidden = false;

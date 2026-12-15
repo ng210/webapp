@@ -1,20 +1,25 @@
 <header>
   <div></div>
   <h1 data-lang="app-title">Adventi Quiz</h1>
-  <app-menu hidden>
-    <!-- <div class="menu-item" right="user" data-lang="nav-kezdolap">Kezdőlap</div> -->
-    <!-- <div class="menu-item" right="user" data-lang="nav-eredmenyek">Eredmények</div> -->
-    <div class="menu-item" right="user" data-lang="nav-kilepes">Kilépés</div>
-  </app-menu>
+  <div>
+    <app-menu hidden>
+      <div id="nav-home" class="menu-item" right="user" data-lang="title:nav-kezdolap" data-ac-roles="superuser"><img src="./assets/calendar-ico.png"/></div>
+      <div id="nav-results" class="menu-item" right="user" data-lang="title:nav-eredmenyek" data-ac-roles="superuser"><img src="./assets/results-ico.png"/></div>
+      <div id="nav-exit" class="menu-item" right="user" data-lang="title:nav-kilepes" data-ac-roles="user,superuser"><img src="./assets/exit-ico.png"/></div>
+    </app-menu>
+  </div>
 </header>
 <main>
-  <section class="login-view" hidden>
+  <section class="login view" hidden>
     <div class="login-wrapper">
       <span data-lang="login-greeting">Ho ho ho!</span>
       <h3 data-lang="login-prompt">Jelentkezz be kispajtás!</h3>
       <div class="login-container"></div>
     </div>
   </section>
-  <section class="content-view"></section>
+  <section class="content view"></section>
+  <section access-role="su" class="results view">
+    <result-list />
+  </section>
 </main>
 <footer data-lang="footer-copyright">2026. HBSZ</footer>
