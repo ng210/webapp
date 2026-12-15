@@ -8,7 +8,6 @@ namespace AdventApi.Models
         public DbSet<Registration> Registrations { get; set; }
         public DbSet<Question> Questions { get; set; }
         public DbSet<Answer> Answers { get; set; }
-
         public DbSet<Result> Results { get; set; }
 
         public Context(DbContextOptions<Context> options) : base(options) { }

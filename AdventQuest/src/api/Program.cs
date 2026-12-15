@@ -3,17 +3,14 @@ using AdventApi.Models;
 using AdventApi.Services;
 using GoogleTokenServices;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Serilog.Events;
 using System.Net;
-using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Json;
-using static System.Runtime.InteropServices.JavaScript.JSType;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 int _gameId = builder.Configuration.GetValue<int>("GameId");
@@ -21,9 +18,12 @@ int _gameId = builder.Configuration.GetValue<int>("GameId");
 // A két autentikációs szolgáltatás regisztrációja.
 GoogleTokenService.AddAuthentication(builder);
 ApiTokenService.AddAuthentication(
-    builder
-    //,claims => claims.Any(c => c.Type == "Game" && c.Value == _gameId.ToString())
-);
+    builder,
+    claims => {
+        var result = true;
+        // result = result && claims.Any(c => c.Type == "Game" && c.Value == _gameId.ToString());
+        return result;
+    });
 
 // CORS szabályozás
 builder.Services.AddCors(options =>
@@ -79,6 +79,9 @@ builder.Host.UseSerilog(
     });
 
 #endregion
+
+builder.Services.ConfigureHttpJsonOptions(
+    options => options.SerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles);
 
 var app = builder.Build();
 app.UseCors("Frontend");
@@ -138,7 +141,12 @@ app.MapPost(
             registration = await RegistrationService.CreateRegistration(authId, fullName, email, _gameId, dbContext);
         }
 
-        var token = apiTokenService.CreateToken(httpContext.User, [new Claim("Game", $"{_gameId}")]);
+        var token = apiTokenService.CreateToken(
+                        httpContext.User,
+                        [
+                            new Claim("Game", $"{_gameId}"),
+                            new Claim(ClaimTypes.Role, $"{registration.Role}")
+                        ]);
         return Results.Ok(new
         {
             accessToken = token,
@@ -233,15 +241,7 @@ app.MapGet(
             }
             if (DateTime.Now > correctedDate)
             {
-                var ix = q.CorrectAnswer[0] switch
-                {
-                    'A' or '1' => 0,
-                    'B' or '2' => 1,
-                    'C' or '3' => 2,
-                    'D' or '4' => 3,
-                    _ => -1
-                };
-                card.Correct = q.Options[ix];
+                card.Correct = q.CorrectAnswer;
             }
 
             return card;
@@ -331,10 +331,61 @@ app.MapPost(
 
 #region Results
 app.MapGet("/results",
-    async(HttpContext httpContext, Context dbContext) =>
+    async (HttpContext httpContext, Context dbContext) =>
     {
-        var results = await dbContext.Results.Where(r => r.GameId == _gameId).ToListAsync();
-    });
+        var results =
+            await dbContext.Registrations
+            .AsNoTracking()
+            .Where(r => r.GameId == _gameId)
+            .Select(
+                r => new
+                {
+                    r.DisplayName,
+                    r.Email,
+                    r.Game!.PublishQuestion,
+                    r.Game.DeadlineDelay,
+                    Answers = r.Answers.Select(
+                        a => new
+                        {
+                            a.Id,
+                            a.Question.QuestionText,
+                            a.Question.CorrectAnswer,
+                            a.AnswerText,
+                            a.Question.QuestionDate,
+                            a.SubmittedAt,
+                            a.AdminEvaluation
+                        })
+                    .ToList()
+                })
+            .ToListAsync();
+//DisplayName
+//Email
+//Score
+//Answers
+//[
+//    Question
+//    Correct
+//    Answer
+//    TimeTaken
+//    Score
+//]
+
+
+//    r.Registration.Answers.Select(
+//a => new
+//{
+//    a.Question.QuestionDate,
+//    a.Question.QuestionText,
+//    a.Question.CorrectAnswer,
+//    a.AnswerText,
+//    a.SubmittedAt,
+//    TimeTaken = a.SubmittedAt - a.Question.QuestionDate.Date.AddHours(r.Game.PublishQuestion)
+
+
+return Results.Ok(results);
+    })
+    .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "ApiToken" });
+
 #endregion
 
 #region ErrorTracking
