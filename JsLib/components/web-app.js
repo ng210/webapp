@@ -217,4 +217,12 @@ export default class WebApp extends WebComponent {
         })
     }
 
+    getJwtPayload() {
+        let jwt = null
+        let token = this.#apiClient.getAccessToken()
+        if (token) {
+            jwt = ApiClient.getJwtPayload(token)
+        }
+        return jwt
+    }
 }

@@ -42,8 +42,8 @@ export default class MessageBox extends WebComponent {
 
     constructor() {
         super({
-            css: import.meta.resolve('./message-box.css'),
-            template: import.meta.resolve('./message.template.html')
+            css: import.meta.resolve('./message-box.css?v='+(Math.trunc(Date.now/1000) % 1000)),
+            template: import.meta.resolve('./message.template.html?v='+(Math.trunc(Date.now/1000) % 1000))
         })
     }
 

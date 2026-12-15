@@ -125,7 +125,7 @@ export default class ApiClient {
     }
 
     authorizeRequest(request) {
-        this.#accessToken ??= localStorage.getItem('accessToken')
+        this.#accessToken = this.getAccessToken()
         if (this.#accessToken) {
             request.headers.set(
                 'Authorization',
@@ -134,6 +134,25 @@ export default class ApiClient {
         } else {
             request.headers.delete('Authorization')
         }
+    }
+
+    static getJwtPayload(token) {
+        const payload = token.split('.')[1];
+        const base64 = payload
+            .replace(/-/g, '+')
+            .replace(/_/g, '/');
+        return JSON.parse(
+            decodeURIComponent(
+                atob(base64)
+                    .split('')
+                    .map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'))
+                    .join('')
+            )
+        );
+    }
+
+    getAccessToken() {
+        return this.#accessToken ?? localStorage.getItem('accessToken')
     }
 
     constructor(config) {
@@ -221,6 +240,7 @@ export default class ApiClient {
                                 'auth-completed', {
                                     detail: {
                                         success: !!this.#accessToken && !error,
+                                        token: ApiClient.getJwtPayload(this.#accessToken),
                                         error
                                     }
                                 }))
